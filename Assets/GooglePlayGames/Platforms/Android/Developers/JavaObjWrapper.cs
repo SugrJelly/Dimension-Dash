@@ -183,8 +183,22 @@ namespace Google.Developers
             }
             if (typeof(T).IsArray)
             {
-                // make an array
-                //TODO: handle arrays of objects
+                Type elementType = typeof(T).GetElementType();
+                if (elementType != null && !elementType.IsPrimitive && elementType != typeof(string))
+                {
+                    int length = AndroidJNI.GetArrayLength(val);
+                    Array result = Array.CreateInstance(elementType, length);
+                    for (int i = 0; i < length; i++)
+                    {
+                        IntPtr element = AndroidJNI.GetObjectArrayElement(val, i);
+                        ConstructorInfo ctor = elementType.GetConstructor(new Type[] { typeof(IntPtr) });
+                        if (ctor != null)
+                        {
+                            result.SetValue(ctor.Invoke(new object[] { element }), i);
+                        }
+                    }
+                    return (T)(object)result;
+                }
                 return AndroidJNIHelper.ConvertFromJNIArray<T>(val);
             }
             Debug.Log("Trying cast....");
